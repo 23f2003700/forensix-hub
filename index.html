@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forensix team hub</title>
+<meta name="description" content="A team board for a group project: each member has a box with their tasks, updates and doubts. Posts are saved as GitHub Issues in the team's private repository, with replies, mentions and a live activity feed.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--soft:light-dark(#5b5f69,#a3b5ac);
+--line:light-dark(#e4e7ea,#1d3328);--mist:light-dark(#eafaf2,#0d2219);--panel:light-dark(#ffffff,#0b1d15);
+--green:#00a862;--gink:light-dark(#007a47,#3fd391);--band:light-dark(#00a862,#0a3a25);--bandink:light-dark(#ffffff,#e9f3ee);
+--orange:light-dark(#b45309,#f59e0b);--blue:light-dark(#1d4ed8,#7aa2ff);--red:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+a{color:var(--gink)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
+.muted{color:var(--soft)}
+.small{font-size:14px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn:hover{border-color:var(--green)}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn:disabled{opacity:.55;cursor:default}
+input[type=text],input[type=password],textarea,select{width:100%;min-height:44px;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+textarea{min-height:110px;resize:vertical;line-height:1.5}
+label{font-weight:600;font-size:14px;display:block;margin:12px 0 6px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--mist);color:var(--gink);white-space:nowrap}
+.chip.doubt{background:light-dark(#fff4e5,#2b1d08);color:var(--orange)}
+.chip.task{background:light-dark(#eaf0ff,#101b38);color:var(--blue)}
+.chip.done{background:var(--mist);color:var(--gink)}
+.av{width:40px;height:40px;border-radius:50%;background:var(--mist);flex:none;object-fit:cover}
+.av.s{width:28px;height:28px}
+.av.l{width:56px;height:56px}
+.ini{display:inline-grid;place-items:center;font-weight:700;color:var(--gink);font-family:"Space Grotesk",sans-serif}
+.av.l.ini{font-size:22px}
+
+/* top band */
+header.band{background:var(--band);color:var(--bandink)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px}
+.brand{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:18px}
+.me{display:flex;align-items:center;gap:10px;font-size:14px}
+.me .btn{min-height:36px;background:transparent;color:var(--bandink);border-color:color-mix(in srgb,var(--bandink) 40%,transparent)}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;padding:18px 0 30px}
+.hero h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05}
+.hero p{margin:10px 0 0;max-width:60ch;opacity:.92}
+.big{display:flex;gap:28px;flex-wrap:wrap;justify-content:flex-end}
+.fig b{display:block;font-family:"Space Grotesk",sans-serif;font-size:clamp(34px,5vw,56px);line-height:1}
+.fig span{font-size:14px;opacity:.9}
+.bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--bandink) 25%,transparent);overflow:hidden;margin-top:16px}
+.bar i{display:block;height:100%;background:var(--bandink);border-radius:99px;transition:width .4s}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.big{justify-content:flex-start}}
+
+/* team boxes */
+.sec{padding-block:26px}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sechead h2{font-size:26px}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:10px;text-align:left;width:100%}
+.box:hover{border-color:var(--green)}
+.box.sel{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}
+.box .who{display:flex;gap:12px;align-items:center}
+.box .who h3{font-size:18px}
+.box .role{font-size:13px;color:var(--soft);line-height:1.35}
+.pbar{height:8px;border-radius:99px;background:var(--mist);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--green);border-radius:99px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
+.stats b{color:var(--ink)}
+.last{font-size:14px;line-height:1.4;border-top:1px solid var(--line);padding-top:10px;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.last b{color:var(--ink);font-weight:600}
+.flag{color:var(--orange);font-weight:600}
+
+/* main grid */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px;align-items:start}
+@media(max-width:960px){.main{grid-template-columns:1fr}.side{order:-1}}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:6px}
+.tabs button{min-height:44px;padding:0 14px;border:0;background:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;white-space:nowrap;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green)}
+.tabs .n{font-size:12px;background:var(--mist);color:var(--gink);border-radius:99px;padding:1px 7px;margin-left:4px}
+.filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.filter .chip button{border:0;background:none;padding:0;font-weight:700;color:inherit;margin-left:2px}
+.item{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.item .body{flex:1}
+.item .line{font-size:15px}
+.item .line b{font-weight:600}
+.item .t{font-weight:600;color:var(--ink);text-decoration:none;background:none;border:0;padding:0;text-align:left;font-size:16px}
+.item .t:hover{color:var(--gink);text-decoration:underline}
+.item .meta{font-size:13px;color:var(--soft);display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.item.new{background:linear-gradient(90deg,var(--mist),transparent 70%)}
+.snip{font-size:14px;color:var(--soft);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{padding:34px 16px;text-align:center;color:var(--soft);border:1px dashed var(--line);border-radius:14px;margin-top:12px}
+.tgroup{margin-top:16px}
+.tgroup h3{font-size:17px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.task{display:flex;align-items:flex-start;gap:12px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.task input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.task.done .tt{text-decoration:line-through;color:var(--soft)}
+.task .tt{flex:1;background:none;border:0;padding:0;text-align:left;font-size:15px}
+.task .tt:hover{color:var(--gink)}
+
+/* composer */
+.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:16px}
+.card h2{font-size:20px;margin-bottom:4px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 2px;background:var(--mist);padding:4px;border-radius:12px}
+.seg button{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:600;color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
+.rel{position:relative}
+.menu{position:absolute;z-index:20;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:4px;max-height:240px;overflow:auto}
+.menu button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;border:0;background:none;padding:6px 10px;border-radius:8px;text-align:left}
+.menu button[aria-selected=true],.menu button:hover{background:var(--mist)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.ok{color:var(--gink);font-size:14px;margin-top:8px}
+
+/* thread drawer */
+dialog{border:0;padding:0;border-radius:18px;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(5,15,10,.55)}
+.dlg{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+.dhead{padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.dhead h2{font-size:22px;flex:1}
+.dbody{padding:4px 20px 18px;overflow:auto}
+.post{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.post .md{flex:1}
+.md{overflow-wrap:anywhere;contain:paint;overflow:auto}
+.md p{margin:.4em 0}.md pre{background:var(--mist);padding:10px;border-radius:8px;overflow:auto}.md code{font-size:14px}
+.md img{max-width:100%}
+.md .user-mention{font-weight:600;color:var(--gink);text-decoration:none;background:var(--mist);padding:0 4px;border-radius:5px}
+.md table{display:block;overflow-x:auto;border-collapse:collapse}.md td,.md th{border:1px solid var(--line);padding:4px 8px}
+.dfoot{padding:12px 20px 18px;border-top:1px solid var(--line)}
+
+/* sign-in */
+.gate{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.gate .l{background:var(--band);color:var(--bandink);padding:clamp(28px,6vw,72px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.gate .l h1{font-size:clamp(34px,5vw,52px);line-height:1.05}
+.gate .r{padding:clamp(28px,6vw,72px);display:flex;flex-direction:column;justify-content:center;max-width:620px}
+.steps{margin:14px 0 0;padding-left:20px}.steps li{margin:6px 0}
+.mock{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mock div{background:color-mix(in srgb,var(--bandink) 14%,transparent);border-radius:12px;padding:12px;font-size:13px}
+.mock i{display:block;height:6px;border-radius:9px;background:color-mix(in srgb,var(--bandink) 30%,transparent);margin-top:8px}
+.mock i b{display:block;height:100%;border-radius:9px;background:var(--bandink)}
+@media(max-width:820px){.gate{grid-template-columns:1fr}.gate .l{min-height:auto}}
+.demo{background:var(--orange);color:#fff;text-align:center;font-size:14px;font-weight:600;padding:8px 16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:14px;z-index:50;max-width:calc(100vw - 32px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"><p class="wrap" style="padding:40px 16px">Loading the team hub…</p></div>
+<dialog id="thread" aria-labelledby="th-title"></dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>
+{
+// ---------- settings ----------
+const qs = new URLSearchParams(location.search);
+const REPO = qs.get('repo') || '23f2003700/Forensix';      // private repo that stores everything
+const ROSTER_PATH = 'hub/team.json';
+const LABELS = {update:{name:'hub:update',color:'00a862',description:'Forensix Hub: progress update'},
+                doubt:{name:'hub:doubt',color:'f59e0b',description:'Forensix Hub: question / doubt'},
+                task:{name:'hub:task',color:'2563eb',description:'Forensix Hub: task'}};
+const TYPE_OF = Object.fromEntries(Object.entries(LABELS).map(([k,v])=>[v.name,k]));
+const POLL_MS = 45000;
+const DEMO = qs.has('demo');
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ago = iso => { const s=(Date.now()-new Date(iso))/1000; if(s<60) return 'just now'; const m=s/60; if(m<60) return Math.floor(m)+'m ago'; const h=m/60; if(h<24) return Math.floor(h)+'h ago'; const d=h/24; if(d<7) return Math.floor(d)+'d ago'; return new Date(iso).toLocaleDateString(undefined,{day:'numeric',month:'short'}); };
+const avatar = (login, cls='') => DEMO ? `<span class="av ${cls} ini" aria-hidden="true">${esc(String(nameOf(login)).slice(0,1).toUpperCase())}</span>` : `<img class="av ${cls}" alt="" loading="lazy" src="https://github.com/${encodeURIComponent(login||'ghost')}.png?size=96" onerror="this.style.visibility='hidden'">`;
+const toast = msg => { const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,3500); };
+const clean = html => window.DOMPurify ? DOMPurify.sanitize(html||'', {FORBID_TAGS:['style','form','input','button','textarea','select'], FORBID_ATTR:['style','color','bgcolor']}) : null;
+const store = { get k(){return 'fxhub:'+REPO}, get(n,d){ try{return JSON.parse(localStorage.getItem(this.k+':'+n)) ?? d}catch{return d} }, set(n,v){ localStorage.setItem(this.k+':'+n, JSON.stringify(v)) } };
+
+// ---------- GitHub API (token stays in this browser, sent only to api.github.com) ----------
+let TOKEN = DEMO ? 'demo' : (localStorage.getItem('fxhub:token') || '');
+const etags = new Map();
+async function gh(path, {method='GET', body, accept='application/vnd.github.full+json'} = {}) {
+  if (DEMO) return demoApi(path, method, body);
+  const url = path.startsWith('http') ? path : 'https://api.github.com' + path;
+  const h = {Accept: accept, Authorization: 'Bearer ' + TOKEN, 'X-GitHub-Api-Version': '2022-11-28'};
+  const cached = method === 'GET' ? etags.get(url) : null;
+  if (cached) h['If-None-Match'] = cached.etag;
+  if (body) h['Content-Type'] = 'application/json';
+  const res = await fetch(url, {method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
+  if (res.status === 304 && cached) return cached.data;
+  if (!res.ok) { let msg=''; try{ msg=(await res.json()).message }catch{} const e=new Error(msg||res.statusText); e.status=res.status; e.remaining=res.headers.get('x-ratelimit-remaining'); throw e; }
+  const data = res.status === 204 ? null : await res.json();
+  const et = res.headers.get('etag'); if (method==='GET' && et) etags.set(url, {etag: et, data});
+  return data;
+}
+async function ghAll(path, pages=5) {
+  let out=[]; for (let p=1; p<=pages; p++) { const sep = path.includes('?')?'&':'?'; const d = await gh(`${path}${sep}per_page=100&page=${p}`); out = out.concat(d); if (d.length < 100) break; } return out;
+}
+
+// ---------- state ----------
+const S = { me:null, roster:{project:'',team:'',members:[],tasks:[]}, items:[], comments:{}, events:[], tab:'feed', who:null, sub:'open', type:'update', loaded:false, error:'', canSetup:false, labelsOk:true, lastSeen: DEMO ? Date.now()-4*3600e3 : store.get('lastSeen', 0), ratelimit:null };
+const member = login => S.roster.members.find(m => m.login.toLowerCase() === String(login||'').toLowerCase());
+const nameOf = login => login==='team' ? 'Whole team' : (member(login)?.name || login || 'Someone');
+const ownerOf = it => (it.body?.match(/<!--\s*hub:owner=([\w-]+)\s*-->/)?.[1]) || it.assignees?.[0] || it.author;
+
+function normIssue(i) {
+  const lab = (i.labels||[]).map(l => typeof l==='string'?l:l.name);
+  const type = lab.map(l=>TYPE_OF[l]).find(Boolean);
+  if (!type || i.pull_request) return null;
+  return {n:i.number, type, title:i.title, body:i.body||'', html:i.body_html||'', text:i.body_text||i.body||'', author:i.user?.login, created:i.created_at, updated:i.updated_at, state:i.state, closed:i.closed_at, assignees:(i.assignees||[]).map(a=>a.login), comments:i.comments, url:i.html_url};
+}
+
+async function loadAll() {
+  try {
+    const [issues, comments, events] = await Promise.all([
+      ghAll(`/repos/${REPO}/issues?state=all&sort=created&direction=desc`),
+      ghAll(`/repos/${REPO}/issues/comments?sort=created&direction=desc`, 3),
+      gh(`/repos/${REPO}/issues/events?per_page=100`)
+    ]);
+    S.items = issues.map(normIssue).filter(Boolean);
+    const nums = new Set(S.items.map(i=>i.n)); S.comments = {};
+    for (const c of comments) { const n = +c.issue_url.split('/').pop(); if (!nums.has(n)) continue; (S.comments[n] ||= []).push({id:c.id, author:c.user?.login, created:c.created_at, html:c.body_html||'', text:c.body_text||c.body||'', body:c.body||'', url:c.html_url}); }
+    for (const n in S.comments) S.comments[n].sort((a,b)=>a.created.localeCompare(b.created));
+    S.events = (events||[]).filter(e => ['closed','reopened','assigned'].includes(e.event) && e.issue && nums.has(e.issue.number)).map(e=>({event:e.event, actor:e.actor?.login, n:e.issue.number, created:e.created_at, assignee:e.assignee?.login}));
+    S.error=''; S.loaded=true;
+  } catch (e) { S.error = explain(e); }
+  render();
+}
+function explain(e) {
+  if (e.status===401) return 'Your token was refused (expired or mistyped). Sign out and paste a new one.';
+  if (e.status===404) return `Can't see ${REPO}. Accept the collaborator invite from your GitHub email first, and make sure the token has the "repo" scope.`;
+  if (e.status===403 && e.remaining==='0') return 'GitHub rate limit reached. It resets within the hour.';
+  return 'GitHub said: ' + (e.message || 'network error') + '. Try Refresh.';
+}
+
+async function boot() {
+  if (!TOKEN) return renderGate();
+  $('#app').innerHTML = '<p class="wrap" style="padding:40px 16px">Connecting to GitHub…</p>';
+  try { S.me = await gh('/user', {accept:'application/vnd.github+json'}); }
+  catch (e) { if (e.status===401) { localStorage.removeItem('fxhub:token'); TOKEN=''; return renderGate('That token did not work. Check it and try again.'); } return renderGate(explain(e)); }
+  try { S.roster = await gh(`/repos/${REPO}/contents/${ROSTER_PATH}`, {accept:'application/vnd.github.raw+json'}); if (typeof S.roster==='string') S.roster=JSON.parse(S.roster); }
+  catch (e) { if (e.status===404) S.roster={project:REPO,team:'',members:[],tasks:[]}; else { S.error = explain(e); } }
+  S.roster.members ||= []; S.roster.tasks ||= [];
+  S.canSetup = REPO.split('/')[0].toLowerCase() === S.me.login.toLowerCase();
+  if (S.canSetup) { try { const labs = await gh(`/repos/${REPO}/labels?per_page=100`); S.labelsOk = Object.values(LABELS).every(l => labs.some(x=>x.name===l.name)); } catch {} }
+  await loadAll();
+  setInterval(() => { if (!document.hidden && !$('#thread').open) loadAll(); }, POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAll(); });
+  window.addEventListener('beforeunload', () => store.set('lastSeen', Date.now()));
+}
+
+// ---------- derived ----------
+function feed() {
+  const ev = [];
+  for (const it of S.items) ev.push({kind:'new', actor:it.author, at:it.created, it});
+  for (const it of S.items) for (const c of (S.comments[it.n]||[])) ev.push({kind:'reply', actor:c.author, at:c.created, it, c});
+  for (const e of S.events) { const it=S.items.find(i=>i.n===e.n); if (it && e.event!=='assigned') ev.push({kind:e.event, actor:e.actor, at:e.created, it}); }
+  ev.sort((a,b)=>b.at.localeCompare(a.at));
+  const out=[];
+  for (const e of ev) { const p=out[out.length-1];
+    if (p && e.kind==='new' && e.it.type==='task' && p.kind==='new' && (p.it.type==='task'||p.group) && p.actor===e.actor && Math.abs(new Date(p.at)-new Date(e.at))<15*60e3) { (p.group ||= [p.it]).push(e.it); continue; }
+    out.push({...e}); }
+  return out;
+}
+function statsFor(login) {
+  const L = login.toLowerCase();
+  const tasks = S.items.filter(i => i.type==='task' && String(ownerOf(i)).toLowerCase()===L);
+  const done = tasks.filter(t=>t.state==='closed').length;
+  const mine = feed().filter(e => String(e.actor).toLowerCase()===L);
+  const last = mine[0];
+  const updates = S.items.filter(i=>i.type==='update' && String(i.author).toLowerCase()===L);
+  const doubts = S.items.filter(i=>i.type==='doubt' && i.state==='open' && String(i.author).toLowerCase()===L).length;
+  return {tasks:tasks.length, done, pct: tasks.length? Math.round(100*done/tasks.length) : 0, last, lastUpdate: updates[0], updates: updates.length, doubts};
+}
+const mentionsMe = () => { if(!S.me) return []; const re = new RegExp('@'+S.me.login.replace(/[-]/g,'\\-')+'\\b','i'); return feed().filter(e => e.kind==='new' ? re.test(e.it.body) : e.kind==='reply' ? re.test(e.c.body) : false); };
+const verb = e => ({new:{update:'posted an update',doubt:'asked a doubt',task:'added a task'}[e.it.type], reply: e.it.type==='doubt'?'answered a doubt':'replied', closed: e.it.type==='doubt'?'marked a doubt resolved': e.it.type==='task'?'completed a task':'closed', reopened:'reopened'})[e.kind];
+
+// ---------- render: sign-in ----------
+function renderGate(msg='') {
+  document.title = 'Forensix team hub';
+  $('#app').innerHTML = `
+  <div class="gate">
+    <section class="l">
+      <div class="brand">Forensix team hub</div>
+      <div>
+        <h1>Everyone's work, doubts and progress in one place.</h1>
+        <p style="max-width:46ch;opacity:.92">Each member gets a box. Post what you did, ask a doubt, tick off tasks and @mention a teammate. Everything is saved in the team's private GitHub repository, so nothing is lost and GitHub emails people when they are mentioned.</p>
+      </div>
+      <div class="mock" aria-hidden="true">
+        ${[['Data audit',80],['Timeline',55],['Signals',40],['Model',90],['Portfolio',65],['Submission',30]].map(([t,p])=>`<div>${t}<i><b style="width:${p}%"></b></i></div>`).join('')}
+      </div>
+    </section>
+    <section class="r">
+      <h2 style="font-size:28px">Sign in with GitHub</h2>
+      <p class="muted">You need to be a collaborator on <b>${esc(REPO)}</b> (accept the invite in your GitHub email first).</p>
+      <ol class="steps">
+        <li><a href="https://github.com/settings/tokens/new?scopes=repo&description=Forensix%20Hub" target="_blank" rel="noopener">Open this GitHub page</a> (it pre-selects the <b>repo</b> scope).</li>
+        <li>Pick an expiry (for example 90 days), then click <b>Generate token</b> at the bottom.</li>
+        <li>Copy the token (starts with <code>ghp_</code>) and paste it here.</li>
+      </ol>
+      <label for="tok">Personal access token</label>
+      <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_…">
+      <div class="row"><button class="btn pri" id="go">Sign in</button><a class="small" href="?demo=1${qs.get('repo')?'&repo='+encodeURIComponent(REPO):''}">Preview with sample data</a></div>
+      <p class="err" id="gerr">${esc(msg)}</p>
+      <p class="hint">The token is kept only in this browser and sent only to api.github.com. Sign out removes it. Anyone with a token like this can act on your GitHub repos, so never share it.</p>
+    </section>
+  </div>`;
+  const go = () => { const v=$('#tok').value.trim(); if(!v){ $('#gerr').textContent='Paste your token first.'; return; } localStorage.setItem('fxhub:token', v); TOKEN=v; boot(); };
+  $('#go').onclick = go; $('#tok').onkeydown = e => { if(e.key==='Enter') go(); };
+}
+
+// ---------- render: app ----------
+function render() {
+  const allTasks = S.items.filter(i=>i.type==='task'); const doneTasks = allTasks.filter(i=>i.state==='closed').length;
+  const pct = allTasks.length ? Math.round(100*doneTasks/allTasks.length) : 0;
+  const openDoubts = S.items.filter(i=>i.type==='doubt' && i.state==='open').length;
+  const week = Date.now() - 7*864e5; const upd7 = S.items.filter(i=>i.type==='update' && new Date(i.created)>week).length;
+  const fresh = feed().filter(e => new Date(e.at) > S.lastSeen && String(e.actor).toLowerCase() !== S.me?.login.toLowerCase()).length;
+  const mentions = mentionsMe();
+  const keepFocus = document.activeElement?.id; const keep = {};
+  for (const id of ['c-title','c-body','c-owner']) { const el=document.getElementById(id); if (el) keep[id]=[el.value, el.selectionStart, el.selectionEnd]; }
+
+  document.title = (fresh? `(${fresh}) `:'') + 'Forensix team hub';
+  $('#app').innerHTML = `
+  ${DEMO?'<div class="demo">Preview with sample data. Nothing here is real and nothing is saved. <a href="./" style="color:#fff">Sign in</a></div>':''}
+  <header class="band"><div class="wrap">
+    <div class="top">
+      <div class="brand">Forensix team hub</div>
+      <div class="me">${S.me?avatar(S.me.login,'s'):''}<span>${esc(S.me?.name||S.me?.login||'')}</span>
+        <button class="btn" id="refresh" title="Refresh now">Refresh</button>${DEMO?'':'<button class="btn" id="out">Sign out</button>'}</div>
+    </div>
+    <div class="hero">
+      <div>
+        <h1>${esc(S.roster.team||'Team')} · ${esc(S.roster.project||REPO)}</h1>
+        <p>${fresh?`<b>${fresh} new</b> since your last visit · `:''}${openDoubts} open doubt${openDoubts===1?'':'s'} · ${upd7} update${upd7===1?'':'s'} this week${S.roster.deadline?` · deadline ${esc(new Date(S.roster.deadline+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short'}))}`:''}</p>
+      </div>
+      <div>
+        <div class="big"><div class="fig"><b>${pct}%</b><span>of tasks done</span></div><div class="fig"><b>${doneTasks}/${allTasks.length}</b><span>tasks</span></div></div>
+        <div class="bar" aria-label="Team progress ${pct}%"><i style="width:${pct}%"></i></div>
+      </div>
+    </div>
+  </div></header>
+
+  ${S.error?`<div class="wrap"><p class="err" style="font-size:15px;padding-top:14px">${esc(S.error)}</p></div>`:''}
+  ${S.canSetup && !DEMO && (!S.labelsOk || !allTasks.length) ? setupCard() : ''}
+
+  <section class="sec"><div class="wrap">
+    <div class="sechead"><h2>Our boxes</h2><span class="muted small">Click a box to see only that person's work. ${S.who?'<button class="btn ghost small" id="clearwho">Show everyone</button>':''}</span></div>
+    <div class="team">${S.roster.members.length ? S.roster.members.map(boxHtml).join('') : '<div class="empty">No roster yet. Add members to <code>hub/team.json</code> in the repository.</div>'}</div>
+  </div></section>
+
+  <section class="sec" style="padding-top:4px"><div class="wrap main">
+    <div>
+      <div class="tabs" role="tablist">
+        ${[['feed','Activity'],['doubts','Doubts',openDoubts],['tasks','Tasks'],['mentions','Mentions me',mentions.length]].map(([k,t,n])=>`<button role="tab" id="tab-${k}" aria-selected="${S.tab===k}">${t}${n?`<span class="n">${n}</span>`:''}</button>`).join('')}
+      </div>
+      ${S.who?`<div class="filter"><span class="chip">${esc(nameOf(S.who))} <button id="clearwho2" aria-label="Clear filter">×</button></span></div>`:''}
+      <div id="pane">${S.loaded ? pane() : '<p class="muted">Loading…</p>'}</div>
+    </div>
+    <aside class="side">${composer()}</aside>
+  </div></section>
+  <footer class="wrap muted small" style="padding-block:30px">Saved as GitHub Issues in <a href="https://github.com/${esc(REPO)}/issues" target="_blank" rel="noopener">${esc(REPO)}</a>. Refreshes every 45 seconds.</footer>`;
+
+  for (const id in keep) { const el=document.getElementById(id); if (el){ el.value=keep[id][0]; } }
+  if (keepFocus && document.getElementById(keepFocus)) { const el=document.getElementById(keepFocus); el.focus(); if (keep[keepFocus] && el.setSelectionRange) try{ el.setSelectionRange(keep[keepFocus][1], keep[keepFocus][2]); }catch{} }
+  wire();
+}
+
+function setupCard() {
+  return `<div class="wrap" style="padding-top:18px"><div class="card" style="border-color:var(--green)">
+    <h2>Set up the hub (one time, owner only)</h2>
+    <p class="muted small">Creates the three labels the hub uses${!S.items.some(i=>i.type==='task')?` and ${S.roster.tasks.length} starter tasks from <code>hub/team.json</code>, each in its owner's box`:''}. They are created by your account.</p>
+    <div class="row"><button class="btn pri" id="setup">Set up now</button><span id="setupmsg" class="small muted"></span></div>
+  </div></div>`;
+}
+
+function boxHtml(m) {
+  const s = statsFor(m.login); const sel = S.who && S.who.toLowerCase()===m.login.toLowerCase();
+  const last = s.lastUpdate ? `<b>Latest:</b> ${esc(s.lastUpdate.title)}` : s.last ? `${esc(verb(s.last))}: ${esc(s.last.it.title)}` : 'Nothing posted yet.';
+  return `<button class="box${sel?' sel':''}" data-who="${esc(m.login)}" aria-pressed="${sel}">
+    <div class="who">${avatar(m.login,'l')}<div><h3>${esc(m.name)}</h3><div class="role">${esc(m.role||'')}</div></div></div>
+    <div class="pbar" aria-label="${s.pct}% of tasks done"><i style="width:${s.pct}%"></i></div>
+    <div class="stats"><span><b>${s.done}/${s.tasks}</b> tasks</span><span><b>${s.updates}</b> updates</span>${s.doubts?`<span class="flag">${s.doubts} open doubt${s.doubts===1?'':'s'}</span>`:''}${m.slides?`<span>Slides ${esc(m.slides)}</span>`:''}</div>
+    <div class="last">${last}${s.last?` · ${ago(s.last.at)}`:''}</div>
+  </button>`;
+}
+
+const byWho = arr => S.who ? arr.filter(x => [x.actor, x.author, x.it && ownerOf(x.it)].some(a => String(a||'').toLowerCase()===S.who.toLowerCase())) : arr;
+const chip = it => it.type==='doubt' ? `<span class="chip doubt">${it.state==='open'?'Doubt':'Resolved'}</span>` : it.type==='task' ? `<span class="chip ${it.state==='closed'?'done':'task'}">${it.state==='closed'?'Done':'Task'}</span>` : `<span class="chip">Update</span>`;
+
+function pane() {
+  if (S.tab==='feed' || S.tab==='mentions') {
+    const list = byWho(S.tab==='feed' ? feed() : mentionsMe()).slice(0, 80);
+    if (!list.length) return `<div class="empty">${S.tab==='feed' ? 'No activity yet. Post the first update on the right: what did you check or finish today?' : 'Nobody has mentioned you yet. When someone writes @'+esc(S.me?.login||'you')+' it shows up here (and GitHub emails you).'}</div>`;
+    return list.map(e => { if (e.group && e.group.length>1) return `<div class="item">${avatar(e.actor)}<div class="body"><div class="line"><b>${esc(nameOf(e.actor))}</b> added ${e.group.length} tasks</div><div class="snip">${esc(e.group.slice(0,4).map(t=>nameOf(ownerOf(t))+': '+t.title).join(' · '))}${e.group.length>4?' …':''}</div><div class="meta"><span class="chip task">Tasks</span><span>${ago(e.at)}</span><button class="btn ghost small" data-tab="tasks" style="min-height:32px;padding:0 8px">See all tasks</button></div></div></div>`;
+      const isNew = new Date(e.at) > S.lastSeen && String(e.actor).toLowerCase()!==S.me?.login.toLowerCase();
+      const snip = e.kind==='reply' ? e.c.text : e.kind==='new' ? e.it.text : '';
+      return `<div class="item${isNew?' new':''}">${avatar(e.actor)}<div class="body">
+        <div class="line"><b>${esc(nameOf(e.actor))}</b> ${esc(verb(e))}${e.kind==='new'&&e.it.type==='task'&&ownerOf(e.it)!==e.actor?` for <b>${esc(nameOf(ownerOf(e.it)))}</b>`:''}</div>
+        <button class="t" data-open="${e.it.n}">${esc(e.it.title)}</button>
+        ${snip?`<div class="snip">${esc(snip.replace(/<!--[\s\S]*?-->/g,'').slice(0,300))}</div>`:''}
+        <div class="meta">${chip(e.it)}<span>${ago(e.at)}</span>${(S.comments[e.it.n]||[]).length?`<span>${(S.comments[e.it.n]||[]).length} repl${(S.comments[e.it.n]||[]).length===1?'y':'ies'}</span>`:''}</div>
+      </div></div>`; }).join('');
+  }
+  if (S.tab==='doubts') {
+    const all = S.items.filter(i=>i.type==='doubt'); const list = byWho(all.map(it=>({it,author:it.author}))).map(x=>x.it).filter(i => S.sub==='open' ? i.state==='open' : i.state==='closed');
+    const sw = `<div class="filter">${['open','resolved'].map(k=>`<button class="btn small ${S.sub===(k==='open'?'open':'closed')?'pri':''}" data-sub="${k==='open'?'open':'closed'}">${k==='open'?'Open':'Resolved'} (${all.filter(i=>k==='open'?i.state==='open':i.state==='closed').length})</button>`).join('')}</div>`;
+    if (!list.length) return sw + `<div class="empty">${S.sub==='open' ? 'No open doubts. Stuck on something? Ask it on the right and @mention who might know.' : 'No resolved doubts yet.'}</div>`;
+    return sw + list.map(it => `<div class="item">${avatar(it.author)}<div class="body">
+      <button class="t" data-open="${it.n}">${esc(it.title)}</button>
+      <div class="snip">${esc(it.text.slice(0,300))}</div>
+      <div class="meta">${chip(it)}<span>${esc(nameOf(it.author))}</span><span>${ago(it.created)}</span><span>${(S.comments[it.n]||[]).length} answer${(S.comments[it.n]||[]).length===1?'':'s'}</span></div>
+    </div></div>`).join('');
+  }
+  if (S.tab==='tasks') {
+    const tasks = S.items.filter(i=>i.type==='task');
+    const owners = [...S.roster.members.map(m=>m.login), ...new Set(tasks.map(ownerOf).filter(o=>!member(o)))];
+    const groups = owners.filter(o => !S.who || o.toLowerCase()===S.who.toLowerCase()).map(o => { const ts = tasks.filter(t=>String(ownerOf(t)).toLowerCase()===String(o).toLowerCase()).sort((a,b)=>(a.state>b.state)-(a.state<b.state) || a.n-b.n); if(!ts.length) return ''; const d=ts.filter(t=>t.state==='closed').length;
+      return `<div class="tgroup"><h3>${avatar(o,'s')}${esc(o==='team'?'Whole team':nameOf(o))}<span class="muted small" style="font-family:Inter">${d}/${ts.length} done</span></h3>
+      ${ts.map(t=>`<div class="task${t.state==='closed'?' done':''}"><input type="checkbox" id="tk-${t.n}" data-toggle="${t.n}" ${t.state==='closed'?'checked':''} aria-label="Mark done: ${esc(t.title)}"><button class="tt" data-open="${t.n}">${esc(t.title)}</button>${(S.comments[t.n]||[]).length?`<span class="muted small">${(S.comments[t.n]||[]).length} notes</span>`:''}</div>`).join('')}</div>`; }).join('');
+    return groups || '<div class="empty">No tasks yet. Add one on the right, or the owner can run the one-time setup to load the starter tasks.</div>';
+  }
+  return '';
+}
+
+function composer() {
+  const t = S.type;
+  return `<div class="card">
+    <h2>Add to the board</h2>
+    <div class="seg" role="group" aria-label="What are you posting?">
+      ${[['update','Update'],['doubt','Doubt'],['task','Task']].map(([k,l])=>`<button id="ty-${k}" aria-pressed="${t===k}">${l}</button>`).join('')}
+    </div>
+    <label for="c-title">${t==='update'?'What did you do?':t==='doubt'?'Your question':'Task'}</label>
+    <input id="c-title" type="text" maxlength="200" placeholder="${t==='update'?'Re-ran build_portfolio.py, same 40 holdings':t==='doubt'?'Why is the floor Rs 300 Cr and not Rs 200 Cr?':'Rehearse slides 7 and 8 with a timer'}">
+    ${t==='task'?`<label for="c-owner">Whose box?</label><select id="c-owner">${S.roster.members.map(m=>`<option value="${esc(m.login)}" ${m.login.toLowerCase()===S.me?.login.toLowerCase()?'selected':''}>${esc(m.name)}</option>`).join('')}<option value="team">Whole team</option></select>`:''}
+    <label for="c-body">Details <span class="muted" style="font-weight:400">(optional, Markdown works)</span></label>
+    <div class="rel"><textarea id="c-body" placeholder="Type @ to mention a teammate. Add numbers, file names, links…"></textarea><div class="menu" id="mmenu" role="listbox" hidden></div></div>
+    <p class="hint">@mentioned teammates get a GitHub email.</p>
+    <div class="row"><span class="small muted" id="c-msg"></span><button class="btn pri" id="post">${t==='update'?'Post update':t==='doubt'?'Ask doubt':'Add task'}</button></div>
+  </div>`;
+}
+
+// ---------- mentions autocomplete ----------
+function attachMentions(ta, menu) {
+  let sel = 0, opts = [];
+  const close = () => { menu.hidden = true; opts = []; };
+  const update = () => {
+    const upto = ta.value.slice(0, ta.selectionStart); const m = upto.match(/(^|\s)@([\w-]*)$/);
+    if (!m) return close();
+    const q = m[2].toLowerCase();
+    opts = S.roster.members.filter(x => x.login.toLowerCase().startsWith(q) || x.name.toLowerCase().includes(q)).slice(0, 6);
+    if (!opts.length) return close();
+    sel = Math.min(sel, opts.length-1);
+    menu.innerHTML = opts.map((o,i)=>`<button type="button" role="option" aria-selected="${i===sel}" data-i="${i}">${avatar(o.login,'s')}<span><b>${esc(o.name)}</b> <span class="muted small">@${esc(o.login)}</span></span></button>`).join('');
+    menu.hidden = false;
+  };
+  const pick = i => { const o = opts[i]; if (!o) return; const pos = ta.selectionStart; const before = ta.value.slice(0,pos).replace(/@([\w-]*)$/, '@'+o.login+' '); ta.value = before + ta.value.slice(pos); ta.setSelectionRange(before.length, before.length); close(); ta.focus(); };
+  ta.addEventListener('input', update); ta.addEventListener('click', update);
+  ta.addEventListener('keydown', e => { if (menu.hidden) return; if (e.key==='ArrowDown'){sel=(sel+1)%opts.length;update();e.preventDefault()} else if (e.key==='ArrowUp'){sel=(sel-1+opts.length)%opts.length;update();e.preventDefault()} else if (e.key==='Enter'||e.key==='Tab'){pick(sel);e.preventDefault()} else if (e.key==='Escape'){close();e.preventDefault()} });
+  menu.addEventListener('mousedown', e => { const b = e.target.closest('button[data-i]'); if (b) { e.preventDefault(); pick(+b.dataset.i); } });
+  ta.addEventListener('blur', () => setTimeout(close, 150));
+}
+
+// ---------- events ----------
+function wire() {
+  $('#refresh').onclick = () => { toast('Refreshing…'); loadAll(); };
+  if ($('#out')) $('#out').onclick = () => { store.set('lastSeen', Date.now()); localStorage.removeItem('fxhub:token'); location.reload(); };
+  document.querySelectorAll('[data-who]').forEach(b => b.onclick = () => { S.who = (S.who && S.who.toLowerCase()===b.dataset.who.toLowerCase()) ? null : b.dataset.who; render(); });
+  for (const id of ['clearwho','clearwho2']) if ($('#'+id)) $('#'+id).onclick = () => { S.who=null; render(); };
+  document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { S.tab = b.id.slice(4); render(); });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; render(); });
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { S.sub = b.dataset.sub; render(); });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openThread(+b.dataset.open));
+  document.querySelectorAll('[data-toggle]').forEach(c => c.onchange = () => setState(+c.dataset.toggle, c.checked ? 'closed' : 'open', c));
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.type = b.id.slice(3); render(); });
+  if ($('#setup')) $('#setup').onclick = runSetup;
+  attachMentions($('#c-body'), $('#mmenu'));
+  $('#post').onclick = post;
+}
+
+async function post() {
+  const title = $('#c-title').value.trim(), text = $('#c-body').value.trim(), msg = $('#c-msg'), btn = $('#post');
+  if (!title) { msg.textContent = 'Write a short title first.'; msg.className='small err'; $('#c-title').focus(); return; }
+  btn.disabled = true; msg.textContent = 'Saving…'; msg.className='small muted';
+  let body = text;
+  const payload = {title, labels:[LABELS[S.type].name]};
+  if (S.type==='task') { const owner = $('#c-owner').value; body += `\n\n<!-- hub:owner=${owner} -->`; if (owner!=='team') payload.assignees=[owner]; }
+  payload.body = body;
+  try {
+    try { await gh(`/repos/${REPO}/issues`, {method:'POST', body:payload}); }
+    catch (e) { if (e.status===422 && payload.assignees) { delete payload.assignees; await gh(`/repos/${REPO}/issues`, {method:'POST', body:payload}); } else throw e; }
+    $('#c-title').value=''; $('#c-body').value='';
+    toast(S.type==='update'?'Update posted':S.type==='doubt'?'Doubt posted':'Task added');
+    await loadAll();
+  } catch (e) { msg.textContent = explain(e); msg.className='small err'; btn.disabled=false; }
+}
+
+async function setState(n, state, el) {
+  const it = S.items.find(i=>i.n===n); if (!it) return;
+  if (el) el.disabled = true;
+  try { await gh(`/repos/${REPO}/issues/${n}`, {method:'PATCH', body:{state, state_reason: state==='closed'?'completed':'reopened'}}); it.state = state; toast(state==='closed' ? (it.type==='doubt'?'Marked resolved':'Done. Nice work.') : 'Reopened'); await loadAll(); }
+  catch (e) { toast(explain(e)); if (el) { el.checked = !el.checked; el.disabled=false; } }
+}
+
+async function runSetup() {
+  const b = $('#setup'), m = $('#setupmsg'); b.disabled = true;
+  try {
+    const labs = await gh(`/repos/${REPO}/labels?per_page=100`);
+    for (const l of Object.values(LABELS)) if (!labs.some(x=>x.name===l.name)) { m.textContent = 'Creating label '+l.name+'…'; await gh(`/repos/${REPO}/labels`, {method:'POST', body:l}); }
+    S.labelsOk = true;
+    if (!S.items.some(i=>i.type==='task')) {
+      let k = 0;
+      for (const t of S.roster.tasks) {
+        k++; m.textContent = `Adding task ${k} of ${S.roster.tasks.length}…`;
+        const payload = {title:t.title, body:(t.details||'') + `\n\n<!-- hub:owner=${t.owner} -->`, labels:[LABELS.task.name]};
+        if (t.owner!=='team') payload.assignees=[t.owner];
+        try { await gh(`/repos/${REPO}/issues`, {method:'POST', body:payload}); }
+        catch (e) { if (e.status===422) { delete payload.assignees; await gh(`/repos/${REPO}/issues`, {method:'POST', body:payload}); } else throw e; }
+      }
+    }
+    toast('Hub is ready'); await loadAll();
+  } catch (e) { m.textContent = explain(e); b.disabled = false; }
+}
+
+// ---------- thread ----------
+function postHtml(author, at, html, text) {
+  const safe = clean(html);
+  return `<div class="post">${avatar(author)}<div class="md"><div class="small muted"><b style="color:var(--ink)">${esc(nameOf(author))}</b> · ${ago(at)}</div>${safe!==null && html ? `<div class="mdbody">${safe}</div>` : `<p>${esc(text||'') || '<span class="muted">No details.</span>'}</p>`}</div></div>`;
+}
+function openThread(n) {
+  const it = S.items.find(i=>i.n===n); if (!it) return; const d = $('#thread');
+  const cs = S.comments[n] || [];
+  const canClose = it.type!=='update';
+  d.innerHTML = `<div class="dlg">
+    <div class="dhead"><div style="flex:1"><div class="meta small" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">${chip(it)}${it.type==='task'?`<span class="muted">${esc(ownerOf(it)==='team'?'Whole team':nameOf(ownerOf(it)))}'s box</span>`:''}</div><h2 id="th-title">${esc(it.title)}</h2></div><button class="btn ghost" id="th-x" aria-label="Close">✕</button></div>
+    <div class="dbody">${postHtml(it.author, it.created, it.html, it.text.replace(/<!--[\s\S]*?-->/g,''))}${cs.map(c=>postHtml(c.author, c.created, c.html, c.text)).join('')}</div>
+    <div class="dfoot">
+      <label for="r-body" style="margin-top:0">${it.type==='doubt'?'Your answer':'Reply'}</label>
+      <div class="rel"><textarea id="r-body" placeholder="Type @ to mention someone"></textarea><div class="menu" id="rmenu" role="listbox" hidden></div></div>
+      <div class="row">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${canClose?`<button class="btn" id="th-state">${it.state==='open'?(it.type==='doubt'?'Mark resolved':'Mark done'):'Reopen'}</button>`:''}<a class="btn ghost small" style="display:inline-flex;align-items:center" href="${esc(it.url||'#')}" target="_blank" rel="noopener">Open on GitHub</a></div>
+        <button class="btn pri" id="th-send">Send</button>
+      </div>
+      <p class="small" id="th-msg"></p>
+    </div></div>`;
+  d.querySelectorAll('.mdbody input,.mdbody button').forEach(x=>x.remove());
+  $('#th-x').onclick = () => d.close();
+  attachMentions($('#r-body'), $('#rmenu'));
+  if ($('#th-state')) $('#th-state').onclick = async () => { await setState(n, it.state==='open'?'closed':'open'); openThread(n); };
+  $('#th-send').onclick = async () => {
+    const v = $('#r-body').value.trim(); if (!v) return; const b = $('#th-send'); b.disabled = true; $('#th-msg').textContent='Sending…';
+    try { await gh(`/repos/${REPO}/issues/${n}/comments`, {method:'POST', body:{body:v}}); await loadAll(); openThread(n); toast('Reply sent'); }
+    catch (e) { $('#th-msg').textContent = explain(e); $('#th-msg').className='small err'; b.disabled=false; }
+  };
+  if (!d.open) d.showModal();
+  d.onclick = e => { if (e.target === d) d.close(); };
+}
+
+// ---------- demo data (preview only, in memory) ----------
+let DB = null;
+function demoApi(path, method, body) {
+  if (!DB) {
+    const H = 3600e3, now = Date.now(), t = h => new Date(now - h*H).toISOString();
+    const mem = [['priya-k','Priya','Leader · submission and budget','1, 2, 14'],['rahul-m','Rahul','Data audit','3'],['sana-q','Sana','Timeline and market phases','4'],['dev-p','Dev','Signals and veto','5, 6'],['meera-j','Meera','Model and validation','7, 8'],['arjun-s','Arjun','Portfolio review and AI log','9–12']];
+    DB = {roster:{project:'Sample project',team:'Sample team',members:mem.map(([login,name,role,slides])=>({login,name,role,slides})),tasks:[]}, issues:[], comments:[], events:[], n:0};
+    const add = (type, author, title, text, h, owner, closedH) => { const n=++DB.n; DB.issues.push({number:n, title, body:text+(owner?`\n\n<!-- hub:owner=${owner} -->`:''), body_html:`<p>${esc(text)}</p>`, body_text:text, user:{login:author}, labels:[{name:LABELS[type].name}], state:closedH!=null?'closed':'open', created_at:t(h), updated_at:t(h), closed_at:closedH!=null?t(closedH):null, assignees:owner&&owner!=='team'?[{login:owner}]:[], html_url:'#', comments:0}); if(closedH!=null) DB.events.push({event:'closed', actor:{login:owner&&owner!=='team'?owner:author}, issue:{number:n}, created_at:t(closedH)}); return n; };
+    const reply = (n, author, text, h) => DB.comments.push({id:DB.comments.length+1, issue_url:'x/'+n, user:{login:author}, created_at:t(h), body:text, body_html:`<p>${esc(text)}</p>`, body_text:text, html_url:'#'});
+    [['priya-k','Recompute total cost by hand',30,8],['priya-k','Collect share-approval emails from all six'],['rahul-m','Reproduce the smallest market cap at Period B',50,26],['rahul-m','Median return by size bucket',40,20],['sana-q','Match Q-4 sales at B to Q-0 at A',44,30],['sana-q','Recompute the three phase returns'],['dev-p','Recompute 3 veto and 3 selector signals',36],['meera-j','Run models.py and hygiene_test.py',60,22],['meera-j','Confirm the same 40 holdings',58,21],['arjun-s','Write case files for two holdings'],['arjun-s','Fill the prompt-log verification column'],['team','Full rehearsal with a timer']].forEach(([o,ti,h=70,c])=>add('task','priya-k',ti,'Starter task.',h,o,c));
+    const u1 = add('update','meera-j','Re-ran build_portfolio.py: same 40 holdings, cost matches','Funnel prints 2012 1583 1204 993 961 954. Total cost and units match the submission file. @priya-k you can tick the budget check.',21);
+    reply(u1,'priya-k','Great, ticking it now.',20);
+    const d1 = add('doubt','dev-p','Why is the size floor Rs 300 Cr and not Rs 200 Cr?','For the viva. @rahul-m do you know?',9);
+    reply(d1,'rahul-m','A Rs 300 Cr company has to fall 67% to drop below the Rs 100 Cr floor, and fewer than 1% did. At Rs 200 Cr it only needs a 50% fall, so more losers would be missing.',7);
+    add('doubt','arjun-s','Should we keep AM-8456 in the portfolio?','It passes every rule but rose 840% in a year. Let us decide by tomorrow.',3);
+    add('update','sana-q','Phase returns reproduced','Boom +55.1%, rally +29.2%, sell-off -26.7%. Notes are in my task.',5);
+    add('update','rahul-m','Size buckets match slide 3','93 companies below Rs 100 Cr at A, median +102%.',2);
+  }
+  const p = path.split('?')[0];
+  const ok = d => Promise.resolve(JSON.parse(JSON.stringify(d)));
+  if (p==='/user') return ok({login:'meera-j', name:'Meera'});
+  if (p.endsWith('/contents/'+ROSTER_PATH)) return ok(DB.roster);
+  if (p.endsWith('/labels')) return ok(Object.values(LABELS));
+  if (p.endsWith('/issues/events')) return ok(DB.events.slice().reverse());
+  if (p.endsWith('/issues/comments')) return ok(path.includes('page=1')||!path.includes('page=') ? DB.comments.slice().reverse() : []);
+  if (p.endsWith('/issues') && method==='GET') return ok(path.includes('page=1')||!path.includes('page=') ? DB.issues.map(i=>({...i, comments:DB.comments.filter(c=>c.issue_url==='x/'+i.number).length})).reverse() : []);
+  const now = new Date().toISOString();
+  if (p.endsWith('/issues') && method==='POST') { const n=++DB.n; DB.issues.push({number:n, title:body.title, body:body.body, body_html:`<p>${esc(body.body.replace(/<!--[\s\S]*?-->/g,''))}</p>`, body_text:body.body.replace(/<!--[\s\S]*?-->/g,''), user:{login:'meera-j'}, labels:body.labels.map(name=>({name})), state:'open', created_at:now, updated_at:now, assignees:(body.assignees||[]).map(login=>({login})), html_url:'#'}); return ok({number:n}); }
+  let m = p.match(/\/issues\/(\d+)\/comments$/); if (m && method==='POST') { DB.comments.push({id:DB.comments.length+1, issue_url:'x/'+m[1], user:{login:'meera-j'}, created_at:now, body:body.body, body_html:`<p>${esc(body.body)}</p>`, body_text:body.body, html_url:'#'}); return ok({}); }
+  m = p.match(/\/issues\/(\d+)$/); if (m && method==='PATCH') { const it = DB.issues.find(i=>i.number===+m[1]); it.state = body.state; DB.events.push({event:body.state==='closed'?'closed':'reopened', actor:{login:'meera-j'}, issue:{number:it.number}, created_at:now}); return ok({}); }
+  return ok([]);
+}
+
+boot();
+}
+</script>
+</body>
+</html>
