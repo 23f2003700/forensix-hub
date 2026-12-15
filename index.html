@@ -204,9 +204,10 @@ async function ghAll(path, pages=5) {
 
 // ---------- state ----------
 const S = { me:null, roster:{project:'',team:'',members:[],tasks:[]}, items:[], comments:{}, events:[], tab:'feed', who:null, sub:'open', type:'update', loaded:false, error:'', canSetup:false, labelsOk:true, lastSeen: DEMO ? Date.now()-4*3600e3 : store.get('lastSeen', 0), ratelimit:null };
-const member = login => S.roster.members.find(m => m.login.toLowerCase() === String(login||'').toLowerCase());
+const member = login => { const L=String(login||'').toLowerCase(); return S.roster.members.find(m => m.login.toLowerCase()===L || (m.aliases||[]).some(a=>a.toLowerCase()===L)); };
+const canon = login => member(login)?.login || login;
 const nameOf = login => login==='team' ? 'Whole team' : (member(login)?.name || login || 'Someone');
-const ownerOf = it => (it.body?.match(/<!--\s*hub:owner=([\w-]+)\s*-->/)?.[1]) || it.assignees?.[0] || it.author;
+const ownerOf = it => canon((it.body?.match(/<!--\s*hub:owner=([\w-]+)\s*-->/)?.[1]) || it.assignees?.[0] || it.author);
 
 function normIssue(i) {
   const lab = (i.labels||[]).map(l => typeof l==='string'?l:l.name);
@@ -423,7 +424,9 @@ function pane() {
     const groups = owners.filter(o => !S.who || o.toLowerCase()===S.who.toLowerCase()).map(o => { const ts = tasks.filter(t=>String(ownerOf(t)).toLowerCase()===String(o).toLowerCase()).sort((a,b)=>(a.state>b.state)-(a.state<b.state) || a.n-b.n); if(!ts.length) return ''; const d=ts.filter(t=>t.state==='closed').length;
       return `<div class="tgroup"><h3>${avatar(o,'s')}${esc(o==='team'?'Whole team':nameOf(o))}<span class="muted small" style="font-family:Inter">${d}/${ts.length} done</span></h3>
       ${ts.map(t=>`<div class="task${t.state==='closed'?' done':''}"><input type="checkbox" id="tk-${t.n}" data-toggle="${t.n}" ${t.state==='closed'?'checked':''} aria-label="Mark done: ${esc(t.title)}"><button class="tt" data-open="${t.n}">${esc(t.title)}</button>${(S.comments[t.n]||[]).length?`<span class="muted small">${(S.comments[t.n]||[]).length} notes</span>`:''}</div>`).join('')}</div>`; }).join('');
-    return groups || '<div class="empty">No tasks yet. Add one on the right, or the owner can run the one-time setup to load the starter tasks.</div>';
+    const un = S.canSetup && !DEMO ? tasks.filter(t => t.state==='open' && ownerOf(t)!=='team' && !t.assignees.some(a=>a.toLowerCase()===String(ownerOf(t)).toLowerCase())) : [];
+    const fixer = un.length ? `<div class="filter"><button class="btn small" id="assign">Assign ${un.length} open task${un.length===1?'':'s'} to their owners on GitHub</button><span class="muted small">Works for people who have accepted the invite.</span></div>` : '';
+    return fixer + (groups || '<div class="empty">No tasks yet. Add one on the right, or the owner can run the one-time setup to load the starter tasks.</div>');
   }
   return '';
 }
@@ -479,6 +482,7 @@ function wire() {
   document.querySelectorAll('[data-toggle]').forEach(c => c.onchange = () => setState(+c.dataset.toggle, c.checked ? 'closed' : 'open', c));
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { S.type = b.id.slice(3); render(); });
   if ($('#setup')) $('#setup').onclick = runSetup;
+  if ($('#assign')) $('#assign').onclick = assignAll;
   attachMentions($('#c-body'), $('#mmenu'));
   $('#post').onclick = post;
 }
@@ -507,6 +511,12 @@ async function setState(n, state, el) {
   catch (e) { toast(explain(e)); if (el) { el.checked = !el.checked; el.disabled=false; } }
 }
 
+async function assignAll() {
+  const b=$('#assign'); b.disabled=true; let ok=0;
+  const un = S.items.filter(t => t.type==='task' && t.state==='open' && ownerOf(t)!=='team' && !t.assignees.some(a=>a.toLowerCase()===String(ownerOf(t)).toLowerCase()));
+  for (const t of un) { try { const r = await gh(`/repos/${REPO}/issues/${t.n}/assignees`, {method:'POST', body:{assignees:[ownerOf(t)]}}); if ((r?.assignees||[]).some(a=>a.login.toLowerCase()===String(ownerOf(t)).toLowerCase())) ok++; } catch {} }
+  toast(`Assigned ${ok} of ${un.length}. The rest belong to people who have not accepted the invite yet.`); await loadAll();
+}
 async function runSetup() {
   const b = $('#setup'), m = $('#setupmsg'); b.disabled = true;
   try {
